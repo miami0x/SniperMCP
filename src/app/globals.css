@@ -1,7 +1,55 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "HelveticaNeueCyr";
+  src: url("/fonts/HelveticaNeueCyr/HelveticaNeueCyr-UltraLight.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HelveticaNeueCyr";
+  src: url("/fonts/HelveticaNeueCyr/HelveticaNeueCyr-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HelveticaNeueCyr";
+  src: url("/fonts/HelveticaNeueCyr/HelveticaNeueCyr-Roman.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HelveticaNeueCyr";
+  src: url("/fonts/HelveticaNeueCyr/HelveticaNeueCyr-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "HelveticaNeueCyr";
+  src: url("/fonts/HelveticaNeueCyr/HelveticaNeueCyr-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+}
+
+:root {
+  --adv-wrap: clamp(1.25rem, 4.5vw, 5rem);
+  --adv-wrap-1: clamp(1.25rem, 8.3vw, 10rem);
+  --adv-header-height: 5.5rem;
+  --adv-highlight: #c24040;
+  --adv-circle-duration: 0.75s;
 }
 
 * {
@@ -10,11 +58,26 @@
 }
 
 body {
-  background: #020305;
-  color: #f4f4f5;
+  background: #030303;
+  color: #ffffff;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
+.font-editorial {
+  font-family: "HelveticaNeueCyr", var(--font-inter), -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+}
+
+.adv-wrap {
+  padding-left: var(--adv-wrap);
+  padding-right: var(--adv-wrap);
+}
+
+.adv-wrap-1 {
+  padding-left: var(--adv-wrap-1);
+  padding-right: var(--adv-wrap-1);
+}
+
+/* Preserved SniperMCP glass panels for /terminal & /docs */
 .glass-panel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.015) 100%);
   backdrop-filter: blur(28px);
@@ -31,4 +94,293 @@ body {
 
 .liquid-btn:hover {
   background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 55%, #d4d4d8 100%);
+}
+
+/* Editorial split-line mask (mirrors animated-header) */
+.split-line-mask {
+  overflow: hidden;
+}
+
+/* Split vertical roll-up hover text (mirrors <split-hover-text>) */
+.adv-split-text {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.18;
+  vertical-align: top;
+}
+
+.adv-split-text__inner {
+  display: block;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adv-split-text__clone {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  display: block;
+  width: 100%;
+}
+
+.group:hover .adv-split-text__inner,
+.adv-split-trigger:hover .adv-split-text__inner {
+  transform: translateY(-100%);
+}
+
+/* Elliptical drawn stroke hover on nav links (mirrors <ellipse-link-hover>) */
+.adv-ellipse-ring {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  opacity: 0;
+  transition: stroke-dashoffset 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.group:hover .adv-ellipse-ring,
+.adv-ellipse-active .adv-ellipse-ring {
+  stroke-dashoffset: 0;
+  opacity: 0.72;
+}
+
+/* Rotating circular CTA button (mirrors .readmore-button.angle-45) */
+@keyframes adv-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.adv-readmore {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+  user-select: none;
+}
+
+.adv-readmore::before,
+.adv-readmore::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.adv-readmore::before {
+  border: 1px solid #ffffff;
+  transform: scale(0.99);
+}
+
+.adv-readmore::after {
+  background-color: var(--adv-highlight);
+  transform: scale(0);
+  transition: transform var(--adv-circle-duration) ease;
+}
+
+.adv-readmore:hover::after {
+  transform: scale(1);
+}
+
+.adv-readmore__outer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.adv-readmore__ring {
+  position: relative;
+  display: block;
+  width: 88%;
+  height: 88%;
+  opacity: 0;
+  transition: opacity calc(var(--adv-circle-duration) / 2) ease 0s;
+  animation: adv-ring-spin 6s linear infinite;
+}
+
+.adv-readmore:hover .adv-readmore__ring {
+  opacity: 1;
+  transition: opacity var(--adv-circle-duration) ease calc(var(--adv-circle-duration) / 2);
+}
+
+.adv-readmore__arrow {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.55s ease;
+}
+
+.adv-readmore:hover .adv-readmore__arrow {
+  transform: translate(3px, -3px);
+}
+
+/* Exact advanced.team .play-video-button (solid #c24040 circle scaling 1 -> 1.1 on hover) */
+.adv-play-button {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #ffffff;
+  cursor: pointer;
+  user-select: none;
+}
+
+.adv-play-button::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background-color: var(--adv-highlight);
+  transition: transform 0.35s ease;
+}
+
+.adv-play-button:hover::before {
+  transform: scale(1.1);
+}
+
+/* Exact advanced.team .mail-button (white base + #c24040 scale-in + dual-layer icon crossfade) */
+.adv-mail-button {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+  user-select: none;
+}
+
+.adv-mail-button::before,
+.adv-mail-button::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  transition: transform var(--adv-circle-duration) ease;
+  pointer-events: none;
+}
+
+.adv-mail-button::before {
+  background-color: #ffffff;
+  transform: scale(0.99);
+}
+
+.adv-mail-button::after {
+  background-color: var(--adv-highlight);
+  transform: scale(0);
+}
+
+.adv-mail-button:hover::after {
+  transform: scale(1);
+}
+
+.adv-mail-button__layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--adv-circle-duration) ease;
+}
+
+.adv-mail-button__layer--hover {
+  opacity: 0;
+}
+
+.adv-mail-button:hover .adv-mail-button__layer--default {
+  opacity: 0;
+}
+
+.adv-mail-button:hover .adv-mail-button__layer--hover {
+  opacity: 1;
+}
+
+/* Infinite editorial marquees (mirrors <marquee-header> & <image-marquee>) */
+@keyframes editorial-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes editorial-marquee-reverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.editorial-marquee-track {
+  animation: editorial-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.editorial-marquee-track--slow {
+  animation: editorial-marquee 42s linear infinite;
+  will-change: transform;
+}
+
+.editorial-marquee-track--reverse {
+  animation: editorial-marquee-reverse 46s linear infinite;
+  will-change: transform;
+}
+
+.editorial-marquee-track:hover,
+.editorial-marquee-track--slow:hover {
+  animation-play-state: paused;
+}
+
+/* Expanding 1px hairline underline on footer/editorial links (mirrors .footer a:after) */
+.adv-underline-link {
+  position: relative;
+  display: inline-block;
+}
+
+.adv-underline-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adv-underline-link:hover::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorial-marquee-track,
+  .editorial-marquee-track--slow,
+  .editorial-marquee-track--reverse,
+  .adv-readmore__ring {
+    animation: none;
+  }
 }
