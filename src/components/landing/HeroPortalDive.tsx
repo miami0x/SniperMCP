@@ -202,10 +202,10 @@ export function HeroPortalDive() {
     <section
       ref={sectionRef}
       id="home-screen"
-      className="relative h-[240vh] min-h-[1680px] w-full bg-transparent md:h-[260vh]"
+      className="relative h-[220dvh] min-h-[1440px] w-full overflow-x-clip bg-transparent md:h-[260vh] md:min-h-[1680px]"
     >
-      {/* Pinned 100vh Portal-Dive Stage */}
-      <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden bg-transparent">
+      {/* Pinned 100dvh Portal-Dive Stage */}
+      <div className="sticky top-0 flex h-[100dvh] min-h-[100dvh] w-full flex-col justify-between overflow-hidden bg-transparent">
         {/* Subtle studio radial aura without darkening the fluid background */}
         <div
           aria-hidden="true"
@@ -265,14 +265,14 @@ export function HeroPortalDive() {
         {/* Editorial Hero Copy — Mirrors reference-ui/advanced.team .home-screen__content */}
         <div
           ref={heroCopyRef}
-          className="adv-wrap relative z-20 flex h-full w-full flex-col justify-between pb-9 pt-20 md:pb-10 md:pt-24"
+          className="adv-wrap relative z-20 flex h-full w-full flex-col justify-between pb-6 pt-20 sm:pb-9 md:pb-10 md:pt-24"
         >
           {/* Top-left monumental 3-line HelveticaNeueCyr display headline with fast typewriter reveal */}
-          <div className="relative max-w-[92%] md:max-w-[44rem]">
+          <div className="relative max-w-full sm:max-w-[92%] md:max-w-[44rem]">
             {/* Invisible height-preserving ghost so there is zero layout shift while typing */}
             <div
               aria-hidden="true"
-              className="invisible select-none text-[clamp(3.15rem,6.4vw,5.85rem)] font-normal leading-[0.95] tracking-[-0.032em]"
+              className="invisible select-none text-[clamp(2.35rem,10.2vw,5.85rem)] font-normal leading-[0.95] tracking-[-0.032em]"
             >
               <span className="block">{HEADLINE_LINES[0]}</span>
               <span className="block">{HEADLINE_LINES[1]}</span>
@@ -281,7 +281,7 @@ export function HeroPortalDive() {
 
             <h1
               aria-label="Your AI sniper, on Robinhood Chain."
-              className="absolute inset-0 text-[clamp(3.15rem,6.4vw,5.85rem)] font-normal leading-[0.95] tracking-[-0.032em] text-white"
+              className="absolute inset-0 text-[clamp(2.35rem,10.2vw,5.85rem)] font-normal leading-[0.95] tracking-[-0.032em] text-white"
             >
               <span className="block">
                 {typedLine1}

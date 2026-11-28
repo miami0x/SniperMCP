@@ -121,8 +121,9 @@ export default function SniperBustCanvas({
 
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
+    const maxDpr = width < 768 ? 1.5 : 2;
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -273,7 +274,7 @@ export default function SniperBustCanvas({
       profile = getViewportProfile(nextW);
       camera.aspect = nextW / nextH;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, nextW < 768 ? 1.5 : 2));
       renderer.setSize(nextW, nextH, false);
     });
     resizeObserver.observe(container);

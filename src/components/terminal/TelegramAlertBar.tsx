@@ -1,27 +1,28 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowUpRight, Copy, Check } from '@phosphor-icons/react';
 
 interface TelegramAlertBarProps {
   walletKey: string;
+  onLog?: (category: 'ALERT', message: string) => void;
 }
 
 const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'SniperMCP_bot';
 
-export function TelegramAlertBar({ walletKey }: TelegramAlertBarProps) {
+export function TelegramAlertBar({ walletKey, onLog }: TelegramAlertBarProps) {
   const isGuest = walletKey === 'guest';
   const [connected, setConnected] = useState(false);
   const [username, setUsername] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const isLinked = !isGuest && connected;
+  const linkedUsername = isGuest ? null : username;
 
   const checkAlertStatus = useCallback(async () => {
-    if (isGuest) {
-      setConnected(false);
-      setUsername(null);
-      return;
-    }
+    if (isGuest) return;
     try {
       const res = await fetch(`/api/alerts?wallet=${encodeURIComponent(walletKey)}`, {
         cache: 'no-store',
@@ -36,22 +37,42 @@ export function TelegramAlertBar({ walletKey }: TelegramAlertBarProps) {
   }, [walletKey, isGuest]);
 
   useEffect(() => {
-    checkAlertStatus();
-  }, [checkAlertStatus]);
+    if (isGuest) return;
+    let cancelled = false;
 
-  // Poll every 3s while wallet is connected but Telegram isn't linked yet, plus re-check on tab focus
-  useEffect(() => {
-    if (isGuest || connected) return;
+    const runCheck = async () => {
+      try {
+        const res = await fetch(`/api/alerts?wallet=${encodeURIComponent(walletKey)}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setConnected(Boolean(data.connected));
+        setUsername(data.username || null);
+      } catch {
+        // Ignore transient network errors
+      }
+    };
 
-    const interval = setInterval(checkAlertStatus, 3000);
-    const onFocus = () => checkAlertStatus();
+    void runCheck();
+
+    if (connected) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const interval = setInterval(() => void runCheck(), 3000);
+    const onFocus = () => void runCheck();
     window.addEventListener('focus', onFocus);
 
     return () => {
+      cancelled = true;
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, [isGuest, connected, checkAlertStatus]);
+  }, [walletKey, isGuest, connected]);
 
   async function handleTestAlert() {
     if (isGuest) return;
@@ -68,7 +89,9 @@ export function TelegramAlertBar({ walletKey }: TelegramAlertBarProps) {
           message: 'You are all set to receive real-time Robinhood Chain pool triggers.',
         }),
       });
-      setStatusMsg(res.ok ? 'Alert sent' : 'Link Telegram first');
+      const ok = res.ok;
+      setStatusMsg(ok ? { text: 'Sent', ok: true } : { text: 'Link first', ok: false });
+      onLog?.('ALERT', ok ? 'Telegram test notification dispatched.' : 'Telegram test failed — link bot first.');
     } finally {
       setTesting(false);
     }
@@ -78,63 +101,87 @@ export function TelegramAlertBar({ walletKey }: TelegramAlertBarProps) {
     if (isGuest) return;
     await navigator.clipboard.writeText(walletKey);
     setCopied(true);
-    checkAlertStatus();
+    void checkAlertStatus();
     setTimeout(() => setCopied(false), 2500);
   }
 
   const deepLink = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(walletKey)}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-white/[0.015] px-4 py-2 text-xs">
-      <div className="flex items-center gap-2 text-zinc-400">
-        <span
-          className={`h-1.5 w-1.5 rounded-full ${
-            connected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-zinc-600'
-          }`}
-        />
-        <span className="font-light">
-          Telegram Alerts:{' '}
-          <span className="text-zinc-200">
-            {isGuest
-              ? 'Connect wallet to enable'
-              : connected
-                ? `Active${username ? ` (@${username})` : ''}`
-                : 'Waiting for link…'}
+    <div className="shrink-0 border-t border-white/[0.08] bg-[#060606] px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 font-mono text-[10px]">
+          <span
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+              isLinked ? 'bg-[#10b981]' : 'bg-white/25'
+            }`}
+          />
+          <span className="truncate uppercase tracking-[0.12em] text-white/50">
+            TG Relay
           </span>
+          {statusMsg && (
+            <span className={statusMsg.ok ? 'text-[#10b981]' : 'text-[#c24040]'}>
+              · {statusMsg.text}
+            </span>
+          )}
+        </div>
+
+        <span className={`truncate font-mono text-[10px] ${isLinked ? 'text-[#10b981]' : 'text-white/40'}`}>
+          {isGuest
+            ? 'Wallet offline'
+            : isLinked
+              ? linkedUsername
+                ? `@${linkedUsername}`
+                : 'Active'
+              : 'Unlinked'}
         </span>
-        {statusMsg && <span className="text-emerald-400">· {statusMsg}</span>}
       </div>
 
-      <div className="flex items-center gap-2">
-        {isGuest ? null : connected ? (
-          <button
-            onClick={handleTestAlert}
-            disabled={testing}
-            className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-zinc-300 transition hover:border-emerald-400/40 hover:text-white disabled:opacity-40"
-          >
-            {testing ? 'Sending…' : 'Test Alert'}
-          </button>
-        ) : (
-          <>
+      {!isGuest && (
+        <div className="mt-2 flex items-center gap-1.5">
+          {isLinked ? (
             <button
-              onClick={handleCopyWallet}
-              className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] text-zinc-300 transition hover:border-white/25 hover:text-white"
-              title={`Paste into @${BOT_USERNAME} if the link doesn't open`}
+              type="button"
+              onClick={handleTestAlert}
+              disabled={testing}
+              className="w-full rounded border border-white/[0.1] bg-[#0a0a0a] py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-[#38bdf8] hover:text-[#38bdf8] disabled:opacity-40"
             >
-              {copied ? 'Copied! Paste in @SniperMCP_bot' : 'Copy Address for Bot'}
+              {testing ? 'Sending…' : 'Send Test Alert'}
             </button>
-            <a
-              href={deepLink}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => setTimeout(checkAlertStatus, 1500)}
-              className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[11px] text-emerald-300 transition hover:bg-emerald-400/20"
-            >
-              Enable Alerts ↗
-            </a>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleCopyWallet}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-white/[0.1] bg-[#0a0a0a] px-2 py-1 font-mono text-[10px] text-white/65 transition-colors hover:border-[#38bdf8]/40 hover:text-white"
+                title={`Paste into @${BOT_USERNAME}`}
+              >
+                {copied ? (
+                  <>
+                    <Check weight="regular" className="h-3 w-3 text-[#10b981]" />
+                    <span className="text-[#10b981]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy weight="regular" className="h-3 w-3" />
+                    <span>Copy Addr</span>
+                  </>
+                )}
+              </button>
+              <a
+                href={deepLink}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => setTimeout(() => void checkAlertStatus(), 1500)}
+                className="inline-flex flex-1 items-center justify-center gap-1 rounded border border-[#38bdf8]/45 bg-[#38bdf8]/10 px-2 py-1 font-mono text-[10px] text-[#38bdf8] transition-colors hover:bg-[#38bdf8] hover:text-[#030303]"
+              >
+                <span>Enable</span>
+                <ArrowUpRight weight="regular" className="h-3 w-3" />
+              </a>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

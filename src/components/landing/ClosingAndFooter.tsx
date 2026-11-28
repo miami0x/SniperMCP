@@ -55,7 +55,7 @@ export function ClosingAndFooter() {
       </div>
 
       {/* CLOSING FULL-SCREEN PORTAL CTA (mirrors .contact-us-screen + .mail-button) */}
-      <section className="relative flex min-h-[62vh] w-full flex-col items-center justify-center overflow-hidden bg-transparent pt-24 md:min-h-[82vh] md:pt-36">
+      <section className="relative flex min-h-[54vh] w-full flex-col items-center justify-center overflow-x-clip bg-transparent pt-20 md:min-h-[82vh] md:pt-36">
         {/* Subtle moody cyan/emerald studio aura echoing gl-hand stage */}
         <div
           aria-hidden="true"
@@ -78,7 +78,7 @@ export function ClosingAndFooter() {
             <Link
               href="/terminal"
               aria-label="Launch SniperMCP Terminal"
-              className="adv-mail-button h-32 w-32 sm:h-40 sm:w-40"
+              className="adv-mail-button h-28 w-28 sm:h-40 sm:w-40"
             >
               <span className="adv-mail-button__layer adv-mail-button__layer--default text-black">
                 <svg
@@ -128,7 +128,7 @@ export function ClosingAndFooter() {
       </section>
 
       {/* EDITORIAL FOOTER (mirrors .footer + .footer__wrap + massive bottom wordmark) */}
-      <footer className="relative bg-transparent pb-12 pt-16 text-white md:pb-16 md:pt-20">
+      <footer className="relative overflow-x-clip bg-transparent pb-12 pt-16 text-white md:pb-16 md:pt-20">
         <div className="adv-wrap">
           <div className="grid grid-cols-1 gap-10 text-[0.98rem] font-light leading-[1.45] sm:grid-cols-2 lg:flex lg:flex-row lg:items-start lg:justify-between">
             {/* Column 1: Network */}
@@ -200,8 +200,8 @@ export function ClosingAndFooter() {
 
           {/* Massive Editorial Bottom Wordmark (replacing `be advanced`) */}
           <div className="mt-16 border-t border-white/15 pt-8 md:mt-24 md:pt-10">
-            <div className="overflow-hidden select-none">
-              <div className="text-[clamp(3.6rem,17.2vw,17.5rem)] font-normal leading-[0.88] tracking-[-0.045em] text-white">
+            <div className="overflow-x-clip select-none">
+              <div className="whitespace-nowrap text-[clamp(2.85rem,16.2vw,17.5rem)] font-normal leading-[0.88] tracking-[-0.045em] text-white">
                 snipe first
               </div>
             </div>

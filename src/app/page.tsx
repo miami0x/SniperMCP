@@ -9,7 +9,7 @@ import { ClosingAndFooter } from '@/components/landing/ClosingAndFooter';
 
 export default function LandingPage() {
   return (
-    <div className="font-editorial relative min-h-screen bg-transparent text-white selection:bg-white selection:text-black">
+    <div className="font-editorial relative min-h-screen overflow-x-clip bg-transparent text-white selection:bg-white selection:text-black">
       {/* Interactive WebGL Fluid/Smoke Background (ported from reference-ui/advanced.team splash-bg) */}
       <FluidSmokeHost />
 

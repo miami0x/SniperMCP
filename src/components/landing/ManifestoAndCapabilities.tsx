@@ -29,7 +29,7 @@ const EXAMPLE_PROMPTS = [
 
 export function ManifestoAndCapabilities() {
   return (
-    <div className="bg-transparent text-white">
+    <div className="overflow-x-clip bg-transparent text-white">
       {/* 4A. EDITORIAL MANIFESTO (replaces .home-page__about .home-info.larger) */}
       <section className="adv-wrap-1 pt-24 md:pt-40">
         <RevealBlock>

@@ -57,6 +57,11 @@
   scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: #030303;
   color: #ffffff;
@@ -376,11 +381,58 @@ body {
   transform: scaleX(1);
 }
 
+/* Terminal Living AI Core — pure CSS levitation & electric-blue pulse */
+@keyframes ai-core-levitate {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.022);
+  }
+}
+
+@keyframes ai-core-glow {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+.ai-core-levitate {
+  animation: ai-core-levitate 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ai-core-levitate--active {
+  animation: ai-core-levitate 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ai-core-glow {
+  animation: ai-core-glow 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ai-core-glow--active {
+  animation: ai-core-glow 2.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .editorial-marquee-track,
   .editorial-marquee-track--slow,
   .editorial-marquee-track--reverse,
-  .adv-readmore__ring {
+  .adv-readmore__ring,
+  .ai-core-levitate,
+  .ai-core-levitate--active,
+  .ai-core-glow,
+  .ai-core-glow--active {
     animation: none;
   }
 }

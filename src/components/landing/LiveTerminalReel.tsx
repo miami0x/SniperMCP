@@ -98,7 +98,7 @@ export function LiveTerminalReel() {
   return (
     <section
       ref={sectionRef}
-      className="relative z-10 -mt-[12vh] w-full bg-transparent pb-16 pt-8 md:-mt-[16vh] md:pb-24"
+      className="relative z-10 -mt-[10vh] w-full overflow-x-clip bg-transparent pb-14 pt-6 md:-mt-[16vh] md:pb-24 md:pt-8"
     >
       <div className="adv-wrap-1 relative">
         <div
@@ -168,7 +168,7 @@ export function LiveTerminalReel() {
             >
               <Link
                 href="/terminal"
-                className="adv-play-button h-32 w-32 text-center text-xs font-normal tracking-[-0.01em] sm:h-40 sm:w-40 sm:text-sm"
+                className="adv-play-button h-24 w-24 text-center text-[11px] font-normal tracking-[-0.01em] sm:h-40 sm:w-40 sm:text-sm"
               >
                 <span className="leading-tight">Launch</span>
                 <span className="mt-0.5 leading-tight">Terminal ↗</span>
@@ -178,10 +178,10 @@ export function LiveTerminalReel() {
         </div>
       </div>
 
-      {/* Overlapping Giant Looping Marquee Text across bottom of video (replaces SHOWREEL) */}
+      {/* Overlapping Giant Looping Marquee Text across bottom of video */}
       <div
         aria-hidden="true"
-        className="pointer-events-none relative z-30 -mt-10 w-full overflow-hidden select-none sm:-mt-16 md:-mt-20"
+        className="pointer-events-none relative z-30 -mt-7 w-full overflow-hidden select-none sm:-mt-16 md:-mt-20"
       >
         <div className="editorial-marquee-track flex w-max items-center whitespace-nowrap">
           {[0, 1].map((dup) => (
@@ -189,9 +189,9 @@ export function LiveTerminalReel() {
               {['LIVE TERMINAL', 'LIVE TERMINAL', 'LIVE TERMINAL'].map((word, idx) => (
                 <span
                   key={`${dup}-${idx}`}
-                  className="flex items-center text-[clamp(3.75rem,11.5vw,10.5rem)] font-normal leading-none tracking-[-0.03em] text-white mix-blend-difference"
+                  className="flex items-center text-[clamp(2.5rem,11vw,10.5rem)] font-normal leading-none tracking-[-0.03em] text-white mix-blend-difference"
                 >
-                  <span className="px-6 md:px-10">{word}</span>
+                  <span className="px-4 sm:px-6 md:px-10">{word}</span>
                   <span className="text-white/40">—</span>
                 </span>
               ))}

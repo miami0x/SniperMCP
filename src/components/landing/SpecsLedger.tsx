@@ -48,7 +48,7 @@ const SPEC_GROUPS: LedgerGroup[] = [
  */
 export function SpecsLedger() {
   return (
-    <section id="pricing" className="bg-transparent pt-20 text-white md:pt-32">
+    <section id="pricing" className="overflow-x-clip bg-transparent pt-20 text-white md:pt-32">
       {/* Giant Looping Marquee Header (mirrors "Awards — Recognition") */}
       <MarqueeHeader
         items={['Architecture', 'Execution', 'Architecture', 'Execution']}
@@ -107,15 +107,15 @@ export function SpecsLedger() {
                       />
                     </div>
 
-                    {/* .awards-summary-item__content */}
-                    <div className="pt-4 text-[0.95rem] font-light leading-[2.15] text-white/80">
+                    {/* .awards-summary-item__content — stacks cleanly on small screens */}
+                    <div className="pt-4 text-[0.95rem] font-light leading-[1.7] text-white/80 sm:leading-[2.15]">
                       {group.rows.map((row) => (
                         <div
                           key={row.label}
-                          className="flex items-baseline justify-between gap-6 border-b border-white/[0.06] py-0.5 last:border-b-0"
+                          className="flex flex-col gap-0.5 border-b border-white/[0.06] py-2.5 last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:py-0.5"
                         >
                           <span className="text-white/75">{row.label}</span>
-                          <span className="flex-shrink-0 text-right font-mono text-xs tabular-nums text-white sm:text-sm">
+                          <span className="font-mono text-xs tabular-nums text-white sm:flex-shrink-0 sm:text-right sm:text-sm">
                             {row.value}
                           </span>
                         </div>
