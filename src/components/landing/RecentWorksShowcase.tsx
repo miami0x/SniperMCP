@@ -1,218 +1,209 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 import { ReadMoreCircleButton, RevealBlock } from './AdvancedPrimitives';
 
-interface ShowcaseCard {
-  name: string;
+interface FeatureCardItem {
+  index: string;
+  title: string;
   subtitle: string;
-  year: string;
-  image: string;
-  href: string;
+  video: string;
+  poster: string;
+  tiltDeg: number;
 }
 
-/**
- * Exact 12 Recent Works cards preserved from reference-ui/advanced.team/index.html
- * with local images copied into /public/showcase/ for zero-404 rendering and easy future swap-in.
- */
-const RECENT_WORKS: ShowcaseCard[] = [
+const FEATURES: FeatureCardItem[] = [
   {
-    name: 'Alef Estate',
-    subtitle: 'Site Of The Day by Awwwards',
-    year: '2021',
-    image: '/showcase/01-alef-estate.jpg',
-    href: '/terminal',
+    index: '01',
+    title: 'Trade at Your Comfort',
+    subtitle: 'Browser-Native · Zero CLI',
+    video: '/features/feature-01.mp4',
+    poster: '/features/feature-01.jpg',
+    tiltDeg: -2.2,
   },
   {
-    name: 'Gapsy Studio',
-    subtitle: 'FWA of The Day',
-    year: '2023',
-    image: '/showcase/02-gapsy-studio.jpg',
-    href: '/terminal',
+    index: '02',
+    title: 'Sub-Second Execution',
+    subtitle: 'Robinhood Chain L2',
+    video: '/features/feature-02.mp4',
+    poster: '/features/feature-02.jpg',
+    tiltDeg: 2.5,
   },
   {
-    name: 'RadaBank',
-    subtitle: 'Top 10 Banks in Ukraine',
-    year: '2023',
-    image: '/showcase/03-radabank.jpg',
-    href: '/terminal',
+    index: '03',
+    title: 'Natural-Language Triggers',
+    subtitle: 'Plain-English Sniping',
+    video: '/features/feature-03.mp4',
+    poster: '/features/feature-03.jpg',
+    tiltDeg: -2.4,
   },
   {
-    name: 'Vendome Clinique',
-    subtitle: 'Site Of The Day by Awwwards',
-    year: '2021',
-    image: '/showcase/04-vendome-clinique.jpg',
-    href: '/terminal',
+    index: '04',
+    title: 'Pre-Flight Simulation',
+    subtitle: 'Zero-Surprise Guardrails',
+    video: '/features/feature-04.mp4',
+    poster: '/features/feature-04.jpg',
+    tiltDeg: 2.1,
   },
   {
-    name: 'MS Capital',
-    subtitle: 'Honorable Mention by Awwwards',
-    year: '2021',
-    image: '/showcase/05-ms-capital.jpg',
-    href: '/terminal',
+    index: '05',
+    title: 'Auto-TP / Auto-SL',
+    subtitle: '24/7 Automated Exits',
+    video: '/features/feature-05.mp4',
+    poster: '/features/feature-05.jpg',
+    tiltDeg: -2.5,
   },
   {
-    name: 'Prilutska Agrarian Company',
-    subtitle: 'UI/UX Design, Corporate Website',
-    year: '2020',
-    image: '/showcase/06-prilutska.jpg',
-    href: '/terminal',
-  },
-  {
-    name: 'mr.Pops',
-    subtitle: 'E-Commerce of The Year by Awwwards',
-    year: '2022',
-    image: '/showcase/07-mr-pops.jpg',
-    href: '/terminal',
-  },
-  {
-    name: 'Team Stefansky',
-    subtitle: 'Website of The Day by CSS Design Awards',
-    year: '2021',
-    image: '/showcase/08-team-stefansky.jpg',
-    href: '/terminal',
-  },
-  {
-    name: 'Beheriv Granite Quarry',
-    subtitle: 'Honorable Mention by Awwwards',
-    year: '2021',
-    image: '/showcase/09-beheriv.jpg',
-    href: '/terminal',
-  },
-  {
-    name: 'Depositphotos. Evolution',
-    subtitle: 'Site Of The Day by Awwwards',
-    year: '2023',
-    image: '/showcase/10-depositphotos.jpg',
-    href: '/terminal',
-  },
-  {
-    name: 'Max Colt Portfolio',
-    subtitle: 'Site Of The Day by Awwwards',
-    year: '2019',
-    image: '/showcase/11-max-colt.jpg',
-    href: '/terminal',
-  },
-  {
-    name: 'Newday Agency',
-    subtitle: 'Site Of The Day by Awwwards',
-    year: '2020',
-    image: '/showcase/12-newday.jpg',
-    href: '/terminal',
+    index: '06',
+    title: 'Free Reads & Radar',
+    subtitle: 'Pay Only on Execution',
+    video: '/features/feature-06.mp4',
+    poster: '/features/feature-06.jpg',
+    tiltDeg: 2.3,
   },
 ];
 
-/**
- * Mirrors reference-ui/advanced.team .project-previews-grid asymmetric 4-step cadence:
- * 4n+1 -> centered, 4n+2 -> left, 4n+3 -> right, 4n+4 -> left.
- */
-function getCardAlignment(index: number): string {
-  const mod = index % 4;
-  if (mod === 0) return 'md:self-center';
-  if (mod === 1) return 'md:self-start';
-  if (mod === 2) return 'md:self-end md:-mt-28 lg:-mt-40';
-  return 'md:self-start md:-mt-16 lg:-mt-24';
-}
+function FeatureVideoCard({ item, offsetRight }: { item: FeatureCardItem; offsetRight: boolean }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaWrapRef = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState(false);
 
-export function RecentWorksShowcase() {
-  const cursorRef = useRef<HTMLDivElement | null>(null);
-  const [cursorActive, setCursorActive] = useState(false);
+  const handlePointerEnter = () => {
+    setHovered(true);
+    const wrap = mediaWrapRef.current;
+    if (wrap) {
+      wrap.style.transition = 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)';
+      wrap.style.transform = 'translate3d(0px, 0px, 0) scale(1.10)';
+    }
+    const video = videoRef.current;
+    if (video) {
+      video.muted = true;
+      try {
+        video.currentTime = 0;
+      } catch {
+        // Ignore if metadata hasn't finished loading yet
+      }
+      const p = video.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+    }
+  };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    const el = cursorRef.current;
-    if (!el) return;
-    el.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wrap = mediaWrapRef.current;
+    if (!wrap) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
+    const tx = (-nx * 10).toFixed(1);
+    const ty = (-ny * 12).toFixed(1);
+    wrap.style.transition = 'transform 220ms ease-out';
+    wrap.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(1.10)`;
+  };
+
+  const handlePointerLeave = () => {
+    setHovered(false);
+    const wrap = mediaWrapRef.current;
+    if (wrap) {
+      wrap.style.transition = 'transform 680ms cubic-bezier(0.22, 1, 0.36, 1)';
+      wrap.style.transform = 'translate3d(0px, 0px, 0) scale(1)';
+    }
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+    }
   };
 
   return (
-    <section
-      onPointerMove={handlePointerMove}
-      className="relative bg-transparent pb-20 pt-28 text-white md:pb-28 md:pt-48"
+    <article
+      className={`w-full max-w-[300px] justify-self-center sm:max-w-[310px] ${
+        offsetRight ? 'md:translate-y-44 lg:translate-y-56' : ''
+      }`}
     >
-      {/* Floating Circular Arrow Cursor on Card Hover (zero-lag outer positioning + smooth inner scale) */}
+      {/* Opposing editorial tilt wrapper — straightens cleanly on hover */}
       <div
-        ref={cursorRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-50 hidden will-change-transform md:block"
+        className="transition-transform duration-700 ease-out will-change-transform"
+        style={{ transform: `rotate(${hovered ? 0 : item.tiltDeg}deg)` }}
       >
+        {/* Non-clickable vertical 9:16 hover-to-play frame (~30% sleeker footprint) */}
         <div
-          className={`flex h-24 w-24 items-center justify-center rounded-full bg-[#c24040] text-white shadow-[0_14px_40px_rgba(194,64,64,0.35)] transition-[transform,opacity] duration-300 ease-out ${
-            cursorActive ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
-          }`}
+          onPointerEnter={handlePointerEnter}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          className="relative aspect-[9/16] w-full cursor-default overflow-hidden border border-white/12 bg-[#050607] shadow-[0_24px_70px_rgba(0,0,0,0.65)]"
         >
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 30 40"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-7 w-7 rotate-45"
+          <div
+            ref={mediaWrapRef}
+            className="relative h-full w-full will-change-transform"
+            style={{ transform: 'translate3d(0px, 0px, 0) scale(1)' }}
           >
-            <path
-              d="M15 40C15 40 15 18.9683 15 0M15 0C15 13.7026 1 16.2319 1 16.2319M15 0C15 13.7026 29 16.2319 29 16.2319"
-              stroke="#ffffff"
-              strokeWidth="2.2"
+            {/* Resting 10/10 Final-Frame Poster */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={item.poster}
+              alt={item.title}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover"
             />
-          </svg>
+
+            {/* Hover-to-Play Video (resets to 0/10 on enter, fades out cleanly to 10/10 poster on leave) */}
+            <video
+              ref={videoRef}
+              src={item.video}
+              poster={item.poster}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ease-out ${
+                hovered ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          </div>
         </div>
       </div>
 
+      {/* Crisp Editorial Metadata Underneath (non-clickable) */}
+      <div className="mt-6 grid grid-cols-1 gap-1.5">
+        <h3 className="text-[1.35rem] font-normal leading-tight tracking-[-0.02em] text-white md:text-[1.65rem]">
+          {item.title}
+        </h3>
+        <div className="flex items-start justify-between gap-4 text-[0.9rem] font-light leading-[1.55] text-white">
+          <span className="opacity-60">{item.subtitle}</span>
+          <span className="flex-shrink-0 font-mono text-xs tabular-nums text-white/60">
+            {item.index}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function RecentWorksShowcase() {
+  return (
+    <section className="relative bg-transparent pb-20 pt-28 text-white md:pb-28 md:pt-48">
       <RevealBlock>
-        {/* Massive centered 9.875rem heading (.home-last-works__header) */}
+        {/* Massive centered 9.875rem heading */}
         <h2
           data-adv-reveal
           className="adv-wrap text-center text-[clamp(3.25rem,10.2vw,9.875rem)] font-normal leading-none tracking-[-0.03em] text-white"
         >
-          Recent Works
+          Features
         </h2>
       </RevealBlock>
 
-      {/* Asymmetric Staggered Photo Cards (.project-previews-grid) */}
-      <div className="adv-wrap mt-14 md:mt-20">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-16 md:gap-24">
-          {RECENT_WORKS.map((item, idx) => (
-            <article
-              key={item.name}
-              className={`w-full md:w-[45%] ${getCardAlignment(idx)}`}
-            >
-              <Link
-                href={item.href}
-                onPointerEnter={() => setCursorActive(true)}
-                onPointerLeave={() => setCursorActive(false)}
-                className="group block w-full"
-              >
-                {/* Full-bleed vertical editorial image frame (padding-top: 111%) */}
-                <div className="relative w-full overflow-hidden bg-zinc-900 pt-[111%]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
-                  />
-                  {/* Subtle hover edge glow */}
-                  <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors duration-500 group-hover:bg-black/15" />
-                </div>
-
-                {/* Crisp white title + muted subtitle left + year right (.project-preview__content) */}
-                <div className="mt-5 grid grid-cols-1 gap-2.5">
-                  <h3 className="text-[1.5rem] font-normal leading-none tracking-[-0.02em] text-white md:text-[2.25rem]">
-                    {item.name}
-                  </h3>
-                  <div className="flex items-start justify-between gap-4 text-[0.95rem] font-light leading-[1.6] text-white">
-                    <span className="opacity-60">{item.subtitle}</span>
-                    <span className="flex-shrink-0 tabular-nums text-white/85">{item.year}</span>
-                  </div>
-                </div>
-              </Link>
-            </article>
+      {/* Staggered Asymmetric 2-Column 6-Card Vertical Portrait Grid with generous scroll spacing */}
+      <div className="adv-wrap mt-20 md:mt-28">
+        <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-y-32 md:grid-cols-2 md:gap-x-16 md:gap-y-56 md:pb-64 lg:gap-x-28 lg:gap-y-64">
+          {FEATURES.map((item, idx) => (
+            <FeatureVideoCard key={item.index} item={item} offsetRight={idx % 2 === 1} />
           ))}
         </div>
       </div>
 
-      {/* Staggered Bottom Circular CTA (.home-last-works__more) */}
-      <div className="adv-wrap mt-20 flex justify-start md:mt-28 md:justify-center">
+      {/* Bottom Circular CTA (.home-last-works__more) */}
+      <div className="adv-wrap mt-16 flex justify-start md:mt-24 md:justify-center">
         <ReadMoreCircleButton
           href="/terminal"
           label="Open Live Terminal"
@@ -220,7 +211,7 @@ export function RecentWorksShowcase() {
         />
       </div>
 
-      {/* Bottom architectural hairline (.home-last-works:after) */}
+      {/* Bottom architectural hairline */}
       <div className="adv-wrap mt-20 md:mt-28">
         <span aria-hidden="true" className="block h-px w-full bg-white/85" />
       </div>

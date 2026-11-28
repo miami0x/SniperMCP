@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -14,8 +14,7 @@ const CHART_BARS = [
 
 /**
  * Immediate post-dive full-bleed showcase replacing advanced.team's .home-showreel.
- * Auto-plays `/videos/reel.mp4` when present, seamlessly falling back to an atmospheric
- * dark telemetry grid/chart stage until the video file is dropped into `public/videos/reel.mp4`.
+ * Auto-plays `/videos/reel.mp4` directly with zero hidden opacity gate.
  */
 export function LiveTerminalReel() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -23,21 +22,35 @@ export function LiveTerminalReel() {
   const ctaRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [videoReady, setVideoReady] = useState(false);
-  const [videoMissing, setVideoMissing] = useState(false);
-
-  // Guarantee muted autoplay starts immediately when metadata/buffer is available
+  // Guarantee muted autoplay starts immediately on mount and resumes when scrolled into view
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+
     video.muted = true;
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {});
-    }
+    video.defaultMuted = true;
+    video.playsInline = true;
+
+    const tryPlay = () => {
+      video.play().catch(() => {});
+    };
+
+    tryPlay();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          tryPlay();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(video);
+
+    return () => observer.disconnect();
   }, []);
 
-  // Subtle advanced.team showreel appear scale/tilt on scroll
+  // Subtle advanced.team showreel appear scale on scroll
   useEffect(() => {
     const section = sectionRef.current;
     const frame = frameRef.current;
@@ -47,7 +60,7 @@ export function LiveTerminalReel() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         frame,
-        { scale: 0.92, y: 40, opacity: 0.72 },
+        { scale: 0.92, y: 40, opacity: 0.78 },
         {
           scale: 1,
           y: 0,
@@ -94,12 +107,11 @@ export function LiveTerminalReel() {
           onPointerLeave={handleFrameLeave}
           className="group relative aspect-video w-full overflow-hidden border border-white/12 bg-[#050708]"
         >
-          {/* Always-present dark atmospheric chart/grid fallback (visible until /videos/reel.mp4 plays) */}
+          {/* Atmospheric dark telemetry grid/chart backdrop behind the video */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden bg-[#040607]"
           >
-            {/* Subtle architectural radar grid */}
             <div
               className="absolute inset-0 opacity-35"
               style={{
@@ -108,7 +120,6 @@ export function LiveTerminalReel() {
                 backgroundSize: '48px 48px',
               }}
             />
-            {/* Radial cool cyan + emerald depth vignette */}
             <div
               className="absolute inset-0"
               style={{
@@ -116,16 +127,6 @@ export function LiveTerminalReel() {
                   'radial-gradient(65% 60% at 50% 45%, rgba(56, 189, 248, 0.12) 0%, rgba(52, 211, 153, 0.06) 38%, rgba(3, 3, 3, 0.92) 85%)',
               }}
             />
-
-            {/* Minimal dark telemetry chrome & stylized candlestick pulse */}
-            <div className="absolute inset-x-6 top-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.24em] text-white/45 sm:inset-x-10 sm:top-8">
-              <span className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                SniperMCP · Robinhood Chain 4663
-              </span>
-              <span className="hidden sm:inline">$TTEQ / WETH · BYTECODE VERIFIED</span>
-            </div>
-
             <div className="absolute inset-x-8 bottom-14 flex h-2/5 items-end gap-2 opacity-35 sm:inset-x-14 sm:gap-3">
               {CHART_BARS.map((h, i) => (
                 <div
@@ -137,29 +138,26 @@ export function LiveTerminalReel() {
             </div>
           </div>
 
-          {/* Auto-Playing Muted Looping Stock Market Reel (/videos/reel.mp4) */}
-          {!videoMissing && (
-            <video
-              ref={videoRef}
-              src="/videos/reel.mp4"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              onLoadedData={() => setVideoReady(true)}
-              onCanPlay={() => setVideoReady(true)}
-              onError={() => setVideoMissing(true)}
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-                videoReady ? 'opacity-90' : 'opacity-0'
-              }`}
-            />
-          )}
+          {/* Direct Auto-Playing Muted Looping Reel (/videos/reel.mp4) — immediately visible */}
+          <video
+            ref={videoRef}
+            src="/videos/reel.mp4"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            onCanPlay={(e) => {
+              e.currentTarget.muted = true;
+              e.currentTarget.play().catch(() => {});
+            }}
+            className="absolute inset-0 z-10 h-full w-full object-cover opacity-95"
+          />
 
           {/* Subtle dark veil so center CTA and marquee stay razor crisp */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/35"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/70 via-black/20 to-black/30"
           />
 
           {/* Exact advanced.team .play-video-button (solid #c24040 circle scaling 1 -> 1.1 on hover) */}

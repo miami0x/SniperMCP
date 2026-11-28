@@ -3,25 +3,29 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Exact fluid/smoke simulation parameters extracted from
+ * Interactive WebGL Navier-Stokes fluid/smoke background ported directly from
  * `reference-ui/advanced.team/assets/js/app.5f5e3f4be2722e1cc610.js` (`splash-bg`).
+ * Creates a fresh <canvas> inside a container ref on mount (and removes/disposes it on unmount)
+ * so React 19 Strict Mode & Fast Refresh never inherit a dirty/deleted WebGL context.
  */
 const FLUID_CONFIG = {
   SIM_RESOLUTION: 128,
   DYE_RESOLUTION: 512,
-  DENSITY_DISSIPATION: 0.97,
-  VELOCITY_DISSIPATION: 0.98,
+  DENSITY_DISSIPATION: 0.978,
+  VELOCITY_DISSIPATION: 0.985,
   PRESSURE_DISSIPATION: 0.8,
   PRESSURE_ITERATIONS: 10,
-  CURL: 5,
-  SPLAT_RADIUS: 0.6,
+  CURL: 7,
+  SPLAT_RADIUS: 0.65,
   SHADING: true,
-  COLOR_UPDATE_INTERVAL_MS: 120,
+  COLOR_UPDATE_INTERVAL_MS: 100,
+  BACK_COLOR: { r: 0, g: 0, b: 0 },
 } as const;
 
 interface GLFormat {
   internalFormat: number;
   format: number;
+  type: number;
 }
 
 interface FBO {
@@ -45,12 +49,10 @@ interface DoubleFBO {
 }
 
 interface PointerState {
-  id: number;
   x: number;
   y: number;
   dx: number;
   dy: number;
-  down: boolean;
   moved: boolean;
   color: { r: number; g: number; b: number };
 }
@@ -303,8 +305,7 @@ const GRADIENT_SUBTRACT_SHADER = `
   }
 `;
 
-function generateSmokeColor(): { r: number; g: number; b: number } {
-  // Exact advanced.team HSV -> RGB multiplied by 0.15 for dark velvety luminous trails
+function generateSmokeColor(intensity = 0.28): { r: number; g: number; b: number } {
   const h = Math.random();
   const i = Math.floor(h * 6);
   const f = h * 6 - i;
@@ -344,7 +345,7 @@ function generateSmokeColor(): { r: number; g: number; b: number } {
       b = q;
       break;
   }
-  return { r: r * 0.15, g: g * 0.15, b: b * 0.15 };
+  return { r: r * intensity, g: g * intensity, b: b * intensity };
 }
 
 function testRenderTextureFormat(
@@ -383,34 +384,39 @@ function getSupportedFormat(
   format: number,
   type: number,
   isWebGL2: boolean
-): GLFormat | null {
+): GLFormat {
   if (testRenderTextureFormat(gl, internalFormat, format, type)) {
-    return { internalFormat, format };
+    return { internalFormat, format, type };
   }
-  if (!isWebGL2) return null;
-  const gl2 = gl as WebGL2RenderingContext;
-  if (internalFormat === gl2.R16F) {
-    return getSupportedFormat(gl, gl2.RG16F, gl2.RG, type, true);
+  if (isWebGL2) {
+    const gl2 = gl as WebGL2RenderingContext;
+    if (internalFormat === gl2.R16F) {
+      return getSupportedFormat(gl, gl2.RG16F, gl2.RG, type, true);
+    }
+    if (internalFormat === gl2.RG16F) {
+      return getSupportedFormat(gl, gl2.RGBA16F, gl2.RGBA, type, true);
+    }
   }
-  if (internalFormat === gl2.RG16F) {
-    return getSupportedFormat(gl, gl2.RGBA16F, gl2.RGBA, type, true);
-  }
-  return null;
+  return { internalFormat: gl.RGBA, format: gl.RGBA, type: gl.UNSIGNED_BYTE };
 }
 
 export default function FluidSmokeBackground() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!container) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
+    // Create a fresh <canvas> per mount so React 19 Strict Mode & HMR never share a dirty GL context
+    const canvas = document.createElement('canvas');
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    canvas.style.pointerEvents = 'none';
+    container.appendChild(canvas);
 
     const params: WebGLContextAttributes = {
-      alpha: true,
+      alpha: false,
       depth: false,
       stencil: false,
       antialias: false,
@@ -422,7 +428,10 @@ export default function FluidSmokeBackground() {
     const gl: WebGLRenderingContext | WebGL2RenderingContext | null =
       gl2 || (canvas.getContext('webgl', params) as WebGLRenderingContext | null);
 
-    if (!gl) return;
+    if (!gl) {
+      if (canvas.parentNode === container) container.removeChild(canvas);
+      return;
+    }
 
     let halfFloatTexType: number;
     let supportLinearFiltering: boolean;
@@ -430,13 +439,14 @@ export default function FluidSmokeBackground() {
     if (isWebGL2) {
       const ctx2 = gl as WebGL2RenderingContext;
       ctx2.getExtension('EXT_color_buffer_float');
-      supportLinearFiltering = !!ctx2.getExtension('OES_texture_float_linear');
+      ctx2.getExtension('EXT_color_buffer_half_float');
+      // Core WebGL2 spec guarantees HALF_FLOAT (RGBA16F/RG16F/R16F) linear texture filtering
+      supportLinearFiltering = true;
       halfFloatTexType = ctx2.HALF_FLOAT;
     } else {
       const halfFloatExt = gl.getExtension('OES_texture_half_float');
-      if (!halfFloatExt) return;
       supportLinearFiltering = !!gl.getExtension('OES_texture_half_float_linear');
-      halfFloatTexType = halfFloatExt.HALF_FLOAT_OES;
+      halfFloatTexType = halfFloatExt ? halfFloatExt.HALF_FLOAT_OES : gl.UNSIGNED_BYTE;
     }
 
     const formatRGBA = isWebGL2
@@ -467,8 +477,6 @@ export default function FluidSmokeBackground() {
         )
       : formatRGBA;
 
-    if (!formatRGBA || !formatRG || !formatR) return;
-
     const trackedPrograms: WebGLProgram[] = [];
     const trackedShaders: WebGLShader[] = [];
     const trackedTextures: WebGLTexture[] = [];
@@ -480,6 +488,7 @@ export default function FluidSmokeBackground() {
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('[FluidSmoke] Shader compile error:', gl.getShaderInfoLog(shader));
         gl.deleteShader(shader);
         return null;
       }
@@ -495,8 +504,10 @@ export default function FluidSmokeBackground() {
       if (!program) return null;
       gl.attachShader(program, vs);
       gl.attachShader(program, fs);
+      gl.bindAttribLocation(program, 0, 'aPosition');
       gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error('[FluidSmoke] Program link error:', gl.getProgramInfoLog(program));
         gl.deleteProgram(program);
         return null;
       }
@@ -546,13 +557,16 @@ export default function FluidSmokeBackground() {
       !pressureProg ||
       !gradSubtractProg
     ) {
+      if (canvas.parentNode === container) container.removeChild(canvas);
       return;
     }
 
-    // Full-screen quad vertex/index buffers
     const vertexBuffer = gl.createBuffer();
     const indexBuffer = gl.createBuffer();
-    if (!vertexBuffer || !indexBuffer) return;
+    if (!vertexBuffer || !indexBuffer) {
+      if (canvas.parentNode === container) container.removeChild(canvas);
+      return;
+    }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, 1, 1, -1]), gl.STATIC_DRAW);
@@ -576,14 +590,7 @@ export default function FluidSmokeBackground() {
         : { width: min, height: max };
     };
 
-    const createFBO = (
-      w: number,
-      h: number,
-      internalFormat: number,
-      format: number,
-      type: number,
-      filter: number
-    ): FBO => {
+    const createFBO = (w: number, h: number, fmt: GLFormat, filter: number): FBO => {
       gl.activeTexture(gl.TEXTURE0);
       const texture = gl.createTexture()!;
       trackedTextures.push(texture);
@@ -592,13 +599,14 @@ export default function FluidSmokeBackground() {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, type, null);
+      gl.texImage2D(gl.TEXTURE_2D, 0, fmt.internalFormat, w, h, 0, fmt.format, fmt.type, null);
 
       const fbo = gl.createFramebuffer()!;
       trackedFbos.push(fbo);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
       gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
       return {
@@ -616,16 +624,9 @@ export default function FluidSmokeBackground() {
       };
     };
 
-    const createDoubleFBO = (
-      w: number,
-      h: number,
-      internalFormat: number,
-      format: number,
-      type: number,
-      filter: number
-    ): DoubleFBO => {
-      let fbo1 = createFBO(w, h, internalFormat, format, type, filter);
-      let fbo2 = createFBO(w, h, internalFormat, format, type, filter);
+    const createDoubleFBO = (w: number, h: number, fmt: GLFormat, filter: number): DoubleFBO => {
+      let fbo1 = createFBO(w, h, fmt, filter);
+      let fbo2 = createFBO(w, h, fmt, filter);
       return {
         width: w,
         height: h,
@@ -652,11 +653,9 @@ export default function FluidSmokeBackground() {
     };
 
     const syncCanvasSize = () => {
-      // Half-resolution backing buffer matching advanced.team (`clientWidth / 2`) for lightweight 60fps
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const scale = dpr * 0.5;
-      const targetW = Math.max(2, Math.floor(window.innerWidth * scale));
-      const targetH = Math.max(2, Math.floor(window.innerHeight * scale));
+      const targetW = Math.max(2, Math.floor(window.innerWidth * dpr * 0.6));
+      const targetH = Math.max(2, Math.floor(window.innerHeight * dpr * 0.6));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -669,46 +668,11 @@ export default function FluidSmokeBackground() {
     const simRes = getResolution(FLUID_CONFIG.SIM_RESOLUTION);
     const dyeRes = getResolution(FLUID_CONFIG.DYE_RESOLUTION);
 
-    const dye = createDoubleFBO(
-      dyeRes.width,
-      dyeRes.height,
-      formatRGBA.internalFormat,
-      formatRGBA.format,
-      halfFloatTexType,
-      filtering
-    );
-    const velocity = createDoubleFBO(
-      simRes.width,
-      simRes.height,
-      formatRG.internalFormat,
-      formatRG.format,
-      halfFloatTexType,
-      filtering
-    );
-    const divergence = createFBO(
-      simRes.width,
-      simRes.height,
-      formatR.internalFormat,
-      formatR.format,
-      halfFloatTexType,
-      gl.NEAREST
-    );
-    const curl = createFBO(
-      simRes.width,
-      simRes.height,
-      formatR.internalFormat,
-      formatR.format,
-      halfFloatTexType,
-      gl.NEAREST
-    );
-    const pressure = createDoubleFBO(
-      simRes.width,
-      simRes.height,
-      formatR.internalFormat,
-      formatR.format,
-      halfFloatTexType,
-      gl.NEAREST
-    );
+    const dye = createDoubleFBO(dyeRes.width, dyeRes.height, formatRGBA, filtering);
+    const velocity = createDoubleFBO(simRes.width, simRes.height, formatRG, filtering);
+    const divergence = createFBO(simRes.width, simRes.height, formatR, gl.NEAREST);
+    const curl = createFBO(simRes.width, simRes.height, formatR, gl.NEAREST);
+    const pressure = createDoubleFBO(simRes.width, simRes.height, formatR, gl.NEAREST);
 
     const splat = (
       xNorm: number,
@@ -717,6 +681,7 @@ export default function FluidSmokeBackground() {
       dy: number,
       color: { r: number; g: number; b: number }
     ) => {
+      gl.disable(gl.BLEND);
       gl.viewport(0, 0, velocity.width, velocity.height);
       splatProg.bind();
       gl.uniform1i(splatProg.uniforms.uTarget, velocity.read.attach(0));
@@ -735,66 +700,71 @@ export default function FluidSmokeBackground() {
     };
 
     const pointer: PointerState = {
-      id: -1,
       x: window.innerWidth * 0.5,
       y: window.innerHeight * 0.5,
       dx: 0,
       dy: 0,
-      down: true,
       moved: false,
-      color: generateSmokeColor(),
+      color: generateSmokeColor(0.3),
     };
 
     let lastColorUpdate = performance.now();
     let hasReceivedPointer = false;
 
-    const onMouseMove = (e: MouseEvent) => {
+    const updatePointer = (clientX: number, clientY: number, gain: number) => {
       if (!hasReceivedPointer) {
         hasReceivedPointer = true;
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
+        pointer.x = clientX;
+        pointer.y = clientY;
         return;
       }
+      const rawDx = clientX - pointer.x;
+      const rawDy = clientY - pointer.y;
+      if (Math.abs(rawDx) < 0.05 && Math.abs(rawDy) < 0.05) return;
       pointer.moved = true;
-      pointer.dx = 5 * (e.clientX - pointer.x);
-      pointer.dy = 5 * (e.clientY - pointer.y);
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
+      pointer.dx = Math.max(-900, Math.min(900, gain * rawDx));
+      pointer.dy = Math.max(-900, Math.min(900, gain * rawDy));
+      pointer.x = clientX;
+      pointer.y = clientY;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      updatePointer(e.clientX, e.clientY, 7);
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      updatePointer(e.clientX, e.clientY, 7);
     };
 
     const onTouchStart = (e: TouchEvent) => {
       const t = e.targetTouches[0];
       if (!t) return;
+      hasReceivedPointer = true;
       pointer.x = t.clientX;
       pointer.y = t.clientY;
-      pointer.color = generateSmokeColor();
+      pointer.color = generateSmokeColor(0.3);
     };
 
     const onTouchMove = (e: TouchEvent) => {
       const t = e.targetTouches[0];
       if (!t) return;
-      pointer.moved = true;
-      pointer.dx = 8 * (t.clientX - pointer.x);
-      pointer.dy = 8 * (t.clientY - pointer.y);
-      pointer.x = t.clientX;
-      pointer.y = t.clientY;
+      updatePointer(t.clientX, t.clientY, 9);
     };
 
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('resize', syncCanvasSize, { passive: true });
 
-    // Gentle initial ambient smoke puff on load (echoing advanced.team's initial splat)
-    for (let i = 0; i < 4; i++) {
-      const c = generateSmokeColor();
-      splat(
-        0.25 + Math.random() * 0.5,
-        0.25 + Math.random() * 0.5,
-        (Math.random() - 0.5) * 420,
-        (Math.random() - 0.5) * 420,
-        { r: c.r * 1.4, g: c.g * 1.4, b: c.b * 1.4 }
-      );
+    // Trigger 3 subtle automatic initial splats on mount so pixels are immediately verifiable
+    const initialSplats = [
+      { x: 0.34, y: 0.42, dx: 460, dy: -220 },
+      { x: 0.68, y: 0.54, dx: -380, dy: -280 },
+      { x: 0.52, y: 0.32, dx: 260, dy: 340 },
+    ];
+    for (const s of initialSplats) {
+      splat(s.x, s.y, s.dx, s.dy, generateSmokeColor(0.36));
     }
 
     let rafId: number | null = null;
@@ -806,7 +776,7 @@ export default function FluidSmokeBackground() {
 
       if (now - lastColorUpdate > FLUID_CONFIG.COLOR_UPDATE_INTERVAL_MS) {
         lastColorUpdate = now;
-        pointer.color = generateSmokeColor();
+        pointer.color = generateSmokeColor(0.3);
       }
 
       if (pointer.moved) {
@@ -826,7 +796,7 @@ export default function FluidSmokeBackground() {
       gl.uniform1i(curlProg.uniforms.uVelocity, velocity.read.attach(0));
       blit(curl.fbo);
 
-      // 2. Vorticity confinement
+      // 2. Vorticity
       vorticityProg.bind();
       gl.uniform2f(vorticityProg.uniforms.texelSize, velocity.texelSizeX, velocity.texelSizeY);
       gl.uniform1i(vorticityProg.uniforms.uVelocity, velocity.read.attach(0));
@@ -842,7 +812,7 @@ export default function FluidSmokeBackground() {
       gl.uniform1i(divergenceProg.uniforms.uVelocity, velocity.read.attach(0));
       blit(divergence.fbo);
 
-      // 4. Pressure clear + Jacobi iterations
+      // 4. Pressure clear + Jacobi solve
       clearProg.bind();
       gl.uniform1i(clearProg.uniforms.uTexture, pressure.read.attach(0));
       gl.uniform1f(clearProg.uniforms.value, FLUID_CONFIG.PRESSURE_DISSIPATION);
@@ -891,9 +861,14 @@ export default function FluidSmokeBackground() {
       blit(dye.write.fbo);
       dye.swap();
 
-      // 8. Render to screen with transparent alpha over #030303 obsidian ground
+      // 8. Render opaque #030303 obsidian base + fluid smoke blended directly on top
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      gl.clearColor(0, 0, 0, 0);
+      gl.clearColor(
+        FLUID_CONFIG.BACK_COLOR.r,
+        FLUID_CONFIG.BACK_COLOR.g,
+        FLUID_CONFIG.BACK_COLOR.b,
+        1.0
+      );
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -926,6 +901,7 @@ export default function FluidSmokeBackground() {
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
+      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
@@ -938,14 +914,21 @@ export default function FluidSmokeBackground() {
       for (const sh of trackedShaders) gl.deleteShader(sh);
       gl.deleteBuffer(vertexBuffer);
       gl.deleteBuffer(indexBuffer);
+
+      const loseExt = gl.getExtension('WEBGL_lose_context');
+      loseExt?.loseContext();
+
+      if (canvas.parentNode === container) {
+        container.removeChild(canvas);
+      }
     };
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full opacity-95"
+      className="pointer-events-none fixed inset-0 z-[15] h-full w-full mix-blend-screen"
     />
   );
 }

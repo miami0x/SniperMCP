@@ -9,7 +9,7 @@ import { ClosingAndFooter } from '@/components/landing/ClosingAndFooter';
 
 export default function LandingPage() {
   return (
-    <div className="font-editorial relative min-h-screen bg-[#030303] text-white selection:bg-white selection:text-black">
+    <div className="font-editorial relative min-h-screen bg-transparent text-white selection:bg-white selection:text-black">
       {/* Interactive WebGL Fluid/Smoke Background (ported from reference-ui/advanced.team splash-bg) */}
       <FluidSmokeHost />
 
@@ -27,7 +27,7 @@ export default function LandingPage() {
           {/* 4 & 5. EDITORIAL MANIFESTO, 4-ITEM CAPABILITIES + IMAGE MARQUEE, PHILOSOPHY & PROMPTS */}
           <ManifestoAndCapabilities />
 
-          {/* 6. RECENT WORKS — 12 ASYMMETRIC STAGGERED PHOTO CARDS (preserved as-is with local assets) */}
+          {/* 6. FEATURES — 6-CARD VERTICAL PORTRAIT HOVER-TO-PLAY GRID */}
           <RecentWorksShowcase />
 
           {/* 7. RECOGNITION / ARCHITECTURE TABULAR NUMERIC LEDGER */}
